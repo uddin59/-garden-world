@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garden World — Grow Your Dream Garden</title>
+<style>
+:root{--green:#276749;--deep:#174b38;--cream:#fff9e9;--gold:#f5c451;--ink:#24352c}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(#b8e6ff 0 22%,#e8f5d5 22%);color:var(--ink);min-height:100vh}
+header{padding:18px clamp(14px,4vw,40px);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;color:#174b38;font-size:clamp(24px,4vw,36px)}.tag{font-size:13px;color:#41634f}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.pill{background:#fffdf4;border:2px solid #d6e8c4;border-radius:999px;padding:8px 13px;font-weight:800}
+main{max-width:1100px;margin:auto;padding:10px 16px 30px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}
+.panel{background:#fffdf4;border:2px solid #d6e8c4;border-radius:22px;padding:16px;box-shadow:0 8px 20px #38634416}
+.garden-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.garden-head h2{margin:0;color:var(--deep)}.hint{font-size:13px;color:#66806c}
+.garden{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:15px}
+.plot{min-height:125px;border:2px solid #b67b48;border-radius:17px;background:linear-gradient(#bd8858,#98613c);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;position:relative;transition:.15s;box-shadow:inset 0 -7px #70452d55}
+.plot:hover{transform:translateY(-2px)}.plot:focus-visible{outline:3px solid #f5c451}
+.plot .plant{font-size:36px;line-height:1.1}.plot small{font-weight:700;text-shadow:0 1px 2px #432}
+.plot.empty{background:linear-gradient(#c99360,#a56d43)}
+.side h3{margin:0 0 10px;color:var(--deep)}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;border:0;border-radius:12px;padding:10px 11px;background:#e8f3dc;color:#244a34;font-weight:800;cursor:pointer}
+button:hover{filter:brightness(.97)}button.active{background:#276749;color:white;box-shadow:0 0 0 3px #b8d8a7}
+.seed-list{display:grid;gap:8px;margin-top:12px}.seed{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f4f7e9;padding:9px;border-radius:12px}
+.seed button{padding:7px 10px;background:#f5d77c}
+.note{font-size:13px;color:#637766;line-height:1.45}.mission{background:#fff3c9;border-radius:14px;padding:12px;margin-top:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{background:#e8f3dc}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#173f30;color:white;padding:11px 16px;border-radius:99px;box-shadow:0 5px 18px #0003;opacity:0;pointer-events:none;transition:.2s;z-index:4}
+#toast.show{opacity:1}.footer{text-align:center;color:#65816b;font-size:12px;padding:0 12px 20px}
+@media(max-width:760px){main{grid-template-columns:1fr}.garden{grid-template-columns:repeat(3,minmax(0,1fr))}.plot{min-height:110px}}
+@media(max-width:420px){.garden{gap:7px}.plot{min-height:100px}.plot .plant{font-size:30px}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>🌿 Garden World</h1><div class="tag">Grow a little happiness every day</div></div>
+ <div class="stats"><div class="pill">🪙 <span id="coins">30</span></div><div class="pill">🌼 <span id="harvests">0</span> harvested</div><div class="pill">⭐ Level <span id="level">1</span></div></div>
+</header>
+<main>
+<section class="panel">
+ <div class="garden-head"><h2>🏡 Your Garden</h2><span class="hint">Choose a tool, then tap a plot</span></div>
+ <div class="garden" id="garden" aria-label="Garden plots"></div>
+ <div class="actions">
+  <button id="expand">➕ Unlock plot · 20 coins</button>
+  <button id="save">💾 Save game</button>
+  <button id="reset">↻ New garden</button>
+ </div>
+ <p class="note">Plants grow while you play. Come back later to see them bloom. Your progress is saved on this device.</p>
+</section>
+<aside class="panel side">
+ <h3>🧤 Garden tools</h3>
+ <div class="tools">
+  <button class="tool active" data-tool="plant">🌱 Plant</button>
+  <button class="tool" data-tool="water">💧 Water</button>
+  <button class="tool" data-tool="harvest">🧺 Harvest</button>
+  <button class="tool" data-tool="clear">🪓 Clear</button>
+ </div>
+ <h3 style="margin-top:18px">🌰 Seed shop</h3>
+ <div class="seed-list" id="seeds"></div>
+ <div class="mission">
+  <strong>🎯 Garden mission</strong>
+  <div id="missionText" class="note">Harvest 3 plants to earn a bonus!</div>
+  <div class="note">Mission reward: 15 coins</div>
+ </div>
+ <h3 style="margin-top:17px">📖 How to play</h3>
+ <p class="note">1. Choose a seed and Plant tool.<br>2. Tap an empty soil plot.<br>3. Water plants to help them grow faster.<br>4. When a plant blooms, Harvest it for coins.<br>5. Unlock more plots and build your dream garden!</p>
+</aside>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="footer">Garden World • A cozy offline gardening game</div>
+<script>
+(()=>{
+const crops={
+ sunflower:{name:"Sunflower",emoji:"🌻",cost:5,reward:12,time:18},
+ carrot:{name:"Carrot",emoji:"🥕",cost:4,reward:9,time:14},
+ tulip:{name:"Tulip",emoji:"🌷",cost:7,reward:16,time:24},
+ strawberry:{name:"Berry",emoji:"🍓",cost:8,reward:19,time:28}
+};
+const defaults={coins:30,harvests:0,plots:Array.from({length:12},()=>null),tool:"plant",seed:"sunflower",mission:false};
+let state=load()||structuredClone(defaults), toastTimer;
+function load(){try{let s=JSON.parse(localStorage.getItem("gardenWorldSave"));if(s&&Array.isArray(s.plots))return {...structuredClone(defaults),...s};}catch(e){}return null}
+function save(silent=false){localStorage.setItem("gardenWorldSave",JSON.stringify(state));if(!silent)toast("Game saved on this device! 💾")}
+function toast(msg){let el=document.getElementById("toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2100)}
+function age(p){return p?Math.max(0,(Date.now()-p.plantedAt)/1000):0}
+function stage(p){if(!p)return 0;let c=crops[p.type],progress=Math.min(1,(age(p)+(p.watered?c.time*.25:0))/c.time);return progress>=1?3:progress>=.55?2:1}
+function render(){
+ document.getElementById("coins").textContent=state.coins;document.getElementById("harvests").textContent=state.harvests;
+ document.getElementById("level").textContent=1+Math.floor(state.harvests/5);
+ let garden=document.getElementById("garden");garden.innerHTML="";
+ state.plots.forEach((p,i)=>{let b=document.createElement("button");b.className="plot"+(!p?" empty":"");b.setAttribute("aria-label",p?`${crops[p.type].name}, ${stage(p)===3?"ready to harvest":"growing"}`:`Empty soil plot ${i+1}`);
+ if(!p){b.innerHTML=`<span class="plant">＋</span><small>Empty soil</small>`}
+ else{let st=stage(p),c=crops[p.type],icon=st===1?"🌱":st===2?"🪴":c.emoji;b.innerHTML=`<span class="plant">${icon}</span><small>${st===3?"Ready!":st===2?"Growing…":"Sprout"}</small>${p.watered?'<span style="position:absolute;top:5px;right:8px">💧</span>':""}`}
+ b.addEventListener("click",()=>act(i));garden.appendChild(b)});
+ let list=document.getElementById("seeds");list.innerHTML="";
+ Object.entries(crops).forEach(([key,c])=>{let row=document.createElement("div");row.className="seed";row.innerHTML=`<span>${c.emoji} ${c.name}<br><small>🪙 ${c.cost} · sells ${c.reward}</small></span>`;let btn=document.createElement("button");btn.textContent=state.seed===key?"Selected":"Select";btn.addEventListener("click",()=>{state.seed=key;setTool("plant");render()});row.appendChild(btn);list.appendChild(row)});
+ document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("active",b.dataset.tool===state.tool));
+ document.getElementById("missionText").textContent=state.mission?"Mission complete! Great gardening! 🎉":`Harvest ${Math.max(0,3-state.harvests)} more plant(s) to earn a bonus!`;
+}
+function setTool(t){state.tool=t;render()}
+function act(i){let p=state.plots[i],tool=state.tool;
+ if(tool==="plant"){if(p){toast("This plot is already growing something.");return}let c=crops[state.seed];if(state.coins<c.cost){toast("Not enough coins. Harvest a plant first!");return}state.coins-=c.cost;state.plots[i]={type:state.seed,plantedAt:Date.now(),watered:false};toast(`${c.name} planted! 🌱`)}
+ else if(tool==="water"){if(!p){toast("Plant a seed first.");return}if(p.watered){toast("This plant has already been watered.");return}p.watered=true;toast("Watered! Your plant grows faster. 💧")}
+ else if(tool==="harvest"){if(!p){toast("Nothing to harvest here.");return}if(stage(p)<3){toast("Not ready yet. Give it a little time!");return}let c=crops[p.type];state.coins+=c.reward;state.harvests++;state.plots[i]=null;toast(`Harvested ${c.name}! +${c.reward} coins 🪙`);if(!state.mission&&state.harvests>=3){state.mission=true;state.coins+=15;toast("Mission complete! +15 bonus coins ⭐")}}
+ else if(tool==="clear"){if(!p){toast("This plot is already empty.");return}state.plots[i]=null;toast("Plot cleared.");}
+ save(true);render();
+}
+document.querySelectorAll(".tool").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
+document.getElementById("expand").addEventListener("click",()=>{if(state.coins<20){toast("You need 20 coins to unlock a plot.");return}if(state.plots.length>=24){toast("Your garden is already fully expanded!");return}state.coins-=20;state.plots.push(null);save(true);render();toast("A new garden plot unlocked! 🌳")});
+document.getElementById("save").addEventListener("click",()=>save());
+document.getElementById("reset").addEventListener("click",()=>{if(confirm("Start a new garden? Your saved garden will be replaced.")){state=structuredClone(defaults);save(true);render();toast("A fresh garden awaits! 🌱")}});
+render();setInterval(()=>{render();save(true)},5000);
+window.addEventListener("beforeunload",()=>save(true));
+})();
+</script>
+</body></html>
